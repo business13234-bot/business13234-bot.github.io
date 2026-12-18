@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your FF Sensi account</title>
+<meta name="description" content="How to delete your FF Sensi account and data.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="logo.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:12px;padding:20px 0}
+header img{width:40px;height:40px;border-radius:10px}
+header b{font-size:19px}header i{font-style:normal;color:#ff9f0a}
+header a{margin-left:auto}
+a{color:#ff9f0a}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.1;letter-spacing:-.02em;margin:36px 0 14px}
+h2{font-size:21px;margin:36px 0 10px}
+p,li{color:#d6d6da}ul,ol{padding-left:1.2em}li{margin:6px 0}
+.card{margin:22px 0;padding:22px;border-radius:22px;background:#1c1c1e}
+.card p{margin:0 0 14px}
+#gbtn{min-height:44px}
+button.del{display:none;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:26px;background:#ff453a;color:#fff;font:600 17px system-ui,sans-serif;cursor:pointer}
+button.del[disabled]{opacity:.6}
+#msg{margin:14px 0 0;font-weight:600}
+footer{margin-top:48px;padding:24px 0 40px;border-top:1px solid #2c2c2e;color:#98989f;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="logo.png" alt=""><b>FF <i>Sensi</i></b><a href="./">Home</a></header>
+<main>
+<h1>Delete your FF Sensi account</h1>
+<p>FF Sensi (by BFC RAKIB) needs a Google sign-in to use the app. You can delete that account and its data at any time.</p>
+
+<h2>In the app</h2>
+<ol>
+<li>Open FF Sensi and go to <b>Settings</b>.</li>
+<li>Under <b>Account</b>, tap <b>Delete account</b>, then <b>Delete</b>.</li>
+</ol>
+
+<h2>On this page</h2>
+<div class="card">
+<p>Sign in with the same Google account you use in FF Sensi, then press Delete. You do not need the app for this.</p>
+<div id="gbtn"></div>
+<p id="who" style="margin:12px 0 0"></p>
+<button type="button" class="del" id="del">Delete my FF Sensi account</button>
+<p id="msg" role="status"></p>
+</div>
+
+<h2>What is deleted</h2>
+<ul>
+<li>Your account: Google account id, email address and name.</li>
+<li>Your invite code, the friends counted for you, and any days without ads you have left.</li>
+<li>If a friend invited you, the link between you and that friend.</li>
+</ul>
+<h2>What is kept</h2>
+<ul>
+<li>A one-way coded value made from your phone's app id (not your name or email). It only marks that this phone was already used for an invite, so the same phone cannot be counted again. It cannot be turned back into the phone id.</li>
+<li>Invites you already brought to a friend stay counted for that friend, without your name.</li>
+</ul>
+<p>Deleting happens straight away. Sensitivity results are only stored on your phone; uninstalling the app removes them.</p>
+<p>Questions: see the <a href="https://docs.google.com/document/d/e/2PACX-1vTgtEb63Rw6rOvWVnR_BfrLefKhxOsSb2qTtIAh-T3YrWZ2YVg_xUJVEZXT7y6OzmujfaQCh41XcYes/pub">privacy policy</a>.</p>
+</main>
+<footer><p>© 2026 FF Sensi</p></footer>
+</div>
+<script src="https://accounts.google.com/gsi/client" async defer onload="start()"></script>
+<script>
+const API = 'https://ff-sensi-api.advancecommunity28.workers.dev';
+const CLIENT_ID = '331141332882-f600jahjml825d155bnoulb6rgra7g31.apps.googleusercontent.com';
+let idToken = null;
+const $ = (id) => document.getElementById(id);
+function start() {
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: (r) => {
+    idToken = r.credential;
+    let email = '';
+    try { email = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email; } catch (e) { /* ignore */ }
+    $('who').textContent = 'Signed in as ' + email + '.';
+    $('del').style.display = 'block';
+    $('msg').textContent = '';
+  } });
+  google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with' });
+}
+$('del').addEventListener('click', async () => {
+  if (!idToken) return;
+  if (!confirm('Delete your FF Sensi account? This cannot be undone.')) return;
+  $('del').disabled = true;
+  $('msg').textContent = 'Deleting…';
+  try {
+    const r = await fetch(API + '/v1/account/delete-web', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }) });
+    const j = await r.json();
+    if (r.ok) $('msg').textContent = j.deleted ? 'Your FF Sensi account was deleted.' : 'There is no FF Sensi account for this Google account, so there is nothing to delete.';
+    else $('msg').textContent = j.error === 'token_expired' ? 'Your sign-in expired. Reload the page and sign in again.' : 'Could not delete right now. Reload the page and try again.';
+  } catch (e) { $('msg').textContent = 'No connection. Try again.'; }
+  $('del').disabled = false;
+  idToken = null;
+  $('del').style.display = 'none';
+});
+</script>
+</body>
+</html>
